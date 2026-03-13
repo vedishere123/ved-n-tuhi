@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Infinite Love Universe | Tuhi & Ved</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;600&family=Great+Vibes&family=Space+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        :root {
+            --gold: #ffcc33; 
+            --deep-red: #ff4d4d;
+            --dark-glass: rgba(10, 10, 25, 0.92);
+            --night-blue: #050510;
+            --parchment: #fdf5e6;
+        }
+
+        body { 
+            margin: 0; 
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), 
+                        url('https://cdn.discordapp.com/attachments/1481979892584415396/1481982871798546675/WhatsApp_Image_2026-03-13_at_17.03.42.jpeg?ex=69b54b9a&is=69b3fa1a&hm=90415bea66b2c9918aaa56569c798dea03c1d697d79c239b0b45ef6a474698a6&');
+            background-size: cover; background-position: center; background-attachment: fixed; 
+            font-family: 'Cormorant Garamond', serif; color: #eee; overflow-x: hidden; scroll-behavior: smooth; 
+        }
+
+        /* HIGH VISIBILITY TOP BAR */
+        #achievement-bar { 
+            position: fixed; top: 0; width: 100%; 
+            background: var(--night-blue); 
+            color: var(--gold); 
+            padding: 12px 0; 
+            z-index: 5000; 
+            display: flex; justify-content: space-around; 
+            font-size: 0.7rem; font-family: 'Space Mono'; 
+            border-bottom: 2px solid var(--gold);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.9);
+        }
+        .badge { opacity: 0.3; transition: 0.5s; font-weight: bold; }
+        .badge.unlocked { opacity: 1; color: #fff; text-shadow: 0 0 10px var(--gold); }
+
+        header { height: 85vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding-top: 60px; }
+
+        .card { 
+            background: var(--dark-glass); backdrop-filter: blur(15px);
+            margin: 30px auto; padding: 30px; border-radius: 20px; max-width: 480px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.8); text-align: center; 
+            border: 1px solid rgba(255,255,255,0.15); 
+        }
+
+        .btn { background: var(--gold); color: black; border: none; padding: 12px 25px; border-radius: 50px; cursor: pointer; font-family: 'Space Mono', monospace; transition: 0.3s; font-weight: bold; margin: 10px 5px; }
+        .btn:hover { transform: scale(1.05); box-shadow: 0 0 20px var(--gold); }
+
+        #map { height: 300px; border-radius: 15px; margin: 15px 0; border: 2px solid var(--gold); filter: invert(90%) hue-rotate(180deg); }
+        
+        #maze-container { position: relative; width: 300px; height: 300px; background: #000; margin: 15px auto; border: 2px solid var(--gold); overflow: hidden; }
+        .wall { position: absolute; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+        #player { position: absolute; width: 12px; height: 12px; background: #fff; border-radius: 50%; top: 10px; left: 10px; z-index: 100; pointer-events: none; box-shadow: 0 0 10px #fff; }
+        
+        #letter-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.98); display: none; z-index: 6000; justify-content: center; align-items: center; }
+    </style>
+</head>
+<body>
+
+    <div id="achievement-bar">
+        <span class="badge" id="badge-maze">🧭 MAZE</span>
+        <span class="badge" id="badge-kiss">💋 KISSER</span>
+        <span class="badge" id="badge-slots">🎰 LUCKY</span>
+        <span class="badge" id="badge-photo">📷 PHOTO</span>
+        <span class="badge" id="badge-map">📍 TRACKER</span>
+        <span class="badge" id="badge-letter">✉️ QUEEN</span>
+    </div>
+
+    <header>
+        <h1 style="font-family: 'Great Vibes'; font-size: 5rem; color: var(--gold); margin:0;">The Love Universe</h1>
+        <div style="font-family: 'Space Mono'; color: var(--gold); font-size: 1rem; border: 1px solid var(--gold); padding: 8px 15px; border-radius: 8px; background: rgba(0,0,0,0.5);">
+            SINCE DEC 6, 2024: <span id="time-together"></span>
+        </div>
+        <p id="typing-text" style="font-size: 1.3rem; margin-top: 25px; font-family: 'Space Mono';"></p>
+    </header>
+
+    <div class="card">
+        <h3 style="color: var(--gold);">Live Connection Tracker</h3>
+        <p>Sync your position to see the thread to my heart...</p>
+        <div id="map"></div>
+        <button class="btn" onclick="initMap()">SYNC MY LOCATION ❤️</button>
+        <p id="map-status" style="font-size: 0.8rem; font-family: 'Space Mono'; color: var(--gold);"></p>
+    </div>
+
+    <div class="card">
+        <h3 style="color: var(--gold);">The Aravalli Maze</h3>
+        <div id="maze-container" onmousemove="movePlayer(event)">
+            <div id="player"></div><div id="goal" style="position:absolute; bottom:10px; right:10px; font-size: 25px;">❤️</div>
+            <div class="wall" style="top:60px; left:0; width:220px; height:10px;"></div>
+            <div class="wall" style="top:130px; right:0; width:220px; height:10px;"></div>
+            <div class="wall" style="top:200px; left:0; width:220px; height:10px;"></div>
+        </div>
+        <p id="maze-msg"></p>
+    </div>
+
+    <div class="card">
+        <h3 style="color: var(--gold); font-family: 'Great Vibes'; font-size: 2.5rem;">Daily Truth</h3>
+        <p id="compliment-text" style="font-size: 1.8rem; color: var(--gold); min-height: 80px;"></p>
+        <button class="btn" onclick="genCompliment()">REVEAL</button>
+    </div>
+
+    <div class="card">
+        <h3>Kiss-O-Meter</h3>
+        <div id="kiss-zone" onclick="startKissing()" style="font-size: 3.5rem; cursor:pointer;">💋</div>
+        <h2 id="kiss-count" style="color: var(--deep-red); font-size: 4rem; margin:0;">0</h2>
+        <p id="kiss-timer" style="font-family: 'Space Mono';"></p>
+    </div>
+
+    <div class="card">
+        <h3>Memory Slots</h3>
+        <div style="display:flex; justify-content:center; gap:15px; margin: 20px 0;">
+            <div class="slot" id="s1" style="font-size: 3rem; background: #000; padding:10px; border:1px solid var(--gold); border-radius:10px;">❤️</div>
+            <div class="slot" id="s2" style="font-size: 3rem; background: #000; padding:10px; border:1px solid var(--gold); border-radius:10px;">✨</div>
+            <div class="slot" id="s3" style="font-size: 3rem; background: #000; padding:10px; border:1px solid var(--gold); border-radius:10px;">🌸</div>
+        </div>
+        <button class="btn" onclick="spinSlots()">SPIN</button>
+    </div>
+
+    <div class="card">
+        <h3>Our Polaroid Wall</h3>
+        <video id="webcam" autoplay playsinline style="width:100%; border:2px solid var(--gold); border-radius:10px;"></video>
+        <canvas id="canvas" style="display:none;"></canvas><br>
+        <button class="btn" onclick="takePolaroid()">📸 SNAP PHOTO</button>
+        <div id="gallery"></div>
+    </div>
+
+    <div class="card" style="background: var(--gold); color: black;">
+        <h2 style="font-family: 'Great Vibes'; margin:0; font-size: 3rem;">For My Queen</h2>
+        <button class="btn" style="background: black; color: white;" onclick="openLetter()">OPEN THE ROYAL SEAL</button>
+    </div>
+
+    <div id="letter-overlay">
+        <div class="card" style="background: var(--parchment); color: #2c1e1e; max-width: 500px; text-align: left; position: relative;">
+            <span style="position:absolute; top:10px; right:20px; cursor:pointer; font-size: 2.5rem; color: var(--deep-red);" onclick="closeLetter()">×</span>
+            <h2 style="font-family: 'Great Vibes'; color: #8e0000; font-size: 2.8rem;">Dear Tuhi,</h2>
+            <p>ever since the day i met you you have been the queen of my heart mind and soul . i cannot imagine a life where we never met or where we part ways . i want to thank you for every single mistake of mine that you have forgiven . and i will be the person that truly worthy of a queen like you. to hold your hand every day is my pleasure. and to share every day of mine with you is a blessing i have the privelage to hold.</p>
+            <p>to be honest everything about you makes me fall in love even more. the way u talk they way u say <b>"nuna aadmi"</b>, the way you tilt ur head a litle while smiling for the photograph. they way u tie ur hair in a bun. the way eat w ur hands it all makes me so awestruck and so much in love w u</p>
+            <p style="text-align: right; font-family: 'Great Vibes'; font-size: 3rem; color: #8e0000;">Ved</p>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        function unlock(id) { document.getElementById(id).classList.add('unlocked'); }
+        function openLetter() { document.getElementById('letter-overlay').style.display = 'flex'; unlock('badge-letter'); }
+        function closeLetter() { document.getElementById('letter-overlay').style.display = 'none'; }
+
+        // --- TICKER (DEC 6, 2024) ---
+        const start = new Date("2024-12-06T00:00:00");
+        setInterval(() => {
+            const diff = new Date() - start;
+            const d = Math.floor(diff/86400000); 
+            const h = Math.floor((diff/3600000)%24);
+            const m = Math.floor((diff/60000)%60); 
+            const s = Math.floor((diff/1000)%60);
+            document.getElementById('time-together').innerText = `${d}d ${h}h ${m}m ${s}s`;
+        }, 1000);
+
+        // --- LIVE MAP LOGIC (VED AT SECTOR 9 GURUGRAM) ---
+        const myLocation = [28.4725, 77.0163]; // Ved's Home - Sector 9 Gurugram
+        const map = L.map('map').setView(myLocation, 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        L.marker(myLocation).addTo(map).bindPopup("Ved's Home (Sector 9)");
+
+        function initMap() {
+            document.getElementById('map-status').innerText = "Locating you, Tuhi...";
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const herLoc = [position.coords.latitude, position.coords.longitude];
+                    L.marker(herLoc).addTo(map).bindPopup("My Queen ❤️").openPopup();
+                    L.polyline([herLoc, myLocation], {color: '#ffcc33', weight: 4, dashArray: '10, 15'}).addTo(map);
+                    map.fitBounds(L.polyline([herLoc, myLocation]).getBounds());
+                    document.getElementById('map-status').innerText = "Thread Connected!";
+                    unlock('badge-map');
+                }, () => {
+                    document.getElementById('map-status').innerText = "Please enable GPS to sync!";
+                });
+            }
+        }
+
+        // --- MAZE ---
+        function movePlayer(e) {
+            const m = document.getElementById('maze-container').getBoundingClientRect();
+            const p = document.getElementById('player');
+            const x = e.clientX - m.left; const y = e.clientY - m.top;
+            const walls = document.querySelectorAll('.wall');
+            let hit = false;
+            walls.forEach(w => {
+                const r = w.getBoundingClientRect();
+                if(e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) hit = true;
+            });
+            if(hit) { p.style.top = '10px'; p.style.left = '10px'; }
+            else { 
+                p.style.top = (y-6)+'px'; p.style.left = (x-6)+'px'; 
+                if(x > 260 && y > 260) { unlock('badge-maze'); document.getElementById('maze-msg').innerText = "Heart Reached!"; }
+            }
+        }
+
+        // --- OTHER GAMES ---
+        let kCount = 0, kActive = false;
+        function startKissing() {
+            if(kActive) { kCount++; document.getElementById('kiss-count').innerText = kCount; return; }
+            kActive = true; kCount = 1; let t = 5;
+            let iv = setInterval(() => {
+                t--; document.getElementById('kiss-timer').innerText = `TIME: ${t}s`;
+                if(t <= 0) { clearInterval(iv); kActive = false; unlock('badge-kiss'); }
+            }, 1000);
+        }
+
+        function spinSlots() {
+            const sym = ["❤️", "🌸", "✨", "💎", "🦋"];
+            const r1 = sym[Math.floor(Math.random()*5)], r2 = sym[Math.floor(Math.random()*5)], r3 = sym[Math.floor(Math.random()*5)];
+            document.getElementById('s1').innerText = r1; document.getElementById('s2').innerText = r2; document.getElementById('s3').innerText = r3;
+            if(r1===r2 && r2===r3) unlock('badge-slots');
+        }
+
+        const video = document.getElementById('webcam');
+        navigator.mediaDevices.getUserMedia({video: true}).then(s => video.srcObject = s).catch(e => {});
+        function takePolaroid() {
+            const canvas = document.getElementById('canvas');
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            const div = document.createElement('div');
+            div.style = "background:white; padding:10px 10px 30px 10px; display:inline-block; margin:10px; color:black;";
+            div.innerHTML = `<img src="${canvas.toDataURL()}" style="width:120px"><p style="font-family:'Great Vibes'; margin-top:5px;">Us ❤️</p>`;
+            document.getElementById('gallery').prepend(div); unlock('badge-photo');
+        }
+
+        const comps = ["You look amazing in a bun.", "Your 'nuna aadmi' is my favorite.", "The head tilt when you smile...", "You are my favorite universe.", "Eating with your hands is the cutest.", "I love you infinitely, Tuhi."];
+        function genCompliment() { document.getElementById('compliment-text').innerText = comps[Math.floor(Math.random()*comps.length)]; }
+
+        const phrases = ["Welcome to our private universe.", "I love you, Tuhi.", "Queen of my soul."];
+        let pI=0, cI=0, del=false;
+        function type() {
+            const t = document.getElementById("typing-text");
+            t.innerText = phrases[pI].substring(0, cI) + "|";
+            if(!del && cI < phrases[pI].length) { cI++; setTimeout(type, 100); }
+            else if(del && cI > 0) { cI--; setTimeout(type, 50); }
+            else { del = !del; if(!del) pI = (pI + 1) % phrases.length; setTimeout(type, 1500); }
+        }
+        type();
+    </script>
+</body>
+</html>
